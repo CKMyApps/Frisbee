@@ -1,5 +1,5 @@
 # Frisbee
-FRISBEE is a retro arcade disc golf game with three venues across five holes. Read the wind, aim your shot, and release the disc to hit the chains in as few throws as possible. Play solo, challenge the CPU, or pass the controls around with up to four players on one device.
+FRISBEE is a retro arcade disc golf game with three venues and nine championship holes. Read the wind, aim your shot, and release the disc to hit the chains in as few throws as possible. Play solo, challenge the CPU, or pass the controls around with up to four players on one device.
 
 NEW GAME starts the Championship: Original (Pine Glade, Willow Bend, Copper Ridge), Street (Street, Market Turn, Depot Run), then Rooftop (Rooftop, Skybridge, Terrace Line). All nine holes count toward the cumulative score. Lowest total wins.
 
