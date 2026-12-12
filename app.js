@@ -4,11 +4,13 @@
   const all = (s) => [...document.querySelectorAll(s)];
   const F = window.Frisbee;
   if (!F) return;
-  let view = 'menu', mode = 'solo', scoreKey = '', overlayPhase = '';
+  let view = 'menu', mode = 'solo', format = 'championship', track = 'original', scoreKey = '', overlayPhase = '';
+  const trackNames = {original:'Original', street:'Street', rooftop:'Rooftop'};
   let names = ['', '', '', ''];
   const count = $('count');
   const nameFields = $('player-fields');
   const resumeButton = document.querySelector('[data-action="resume"]');
+  const resumeCourseButton = $('resume-course');
   const nextButton = document.querySelector('[data-action="next"]');
   const controlButtons = all('[data-control]');
   const overlay = $('overlay');
@@ -28,12 +30,24 @@
     try { localStorage.setItem('frisbee.sound.v1', on ? 'on' : 'off'); } catch {}
     updateSound(on);
   });
+  function updateSetup() {
+    const single = format === 'single';
+    $('setup-title').textContent = single ? 'Select Course' : 'Championship';
+    $('championship-route').hidden = single;
+    $('course-selection').hidden = !single;
+    const hasCurrentSave = F.hasSave(single ? track : null);
+    $('replace-notice').hidden = !hasCurrentSave;
+    resumeCourseButton.hidden = !single || !hasCurrentSave;
+    resumeCourseButton.textContent = 'RESUME ' + trackNames[track].toUpperCase();
+    $('start').textContent = single ? 'START ' + trackNames[track].toUpperCase() : 'START CHAMPIONSHIP';
+    all('[data-track]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.track === track)));
+  }
   function show(target, focus = true) {
     view = target;
     F.setMenuMusic?.(target === 'menu' && soundButton.getAttribute('aria-checked') === 'true');
     all('[data-view]').forEach((p) => { p.hidden = p.dataset.view !== target; });
     resumeButton.disabled = !F.hasSave();
-    $('replace-notice').hidden = !F.hasSave();
+    if (target === 'setup') updateSetup();
     if (focus) {
       window.scrollTo(0, 0);
       const panel = document.querySelector('[data-view="' + target + '"]');
@@ -61,25 +75,31 @@
     all('[data-mode]').forEach((b) => b.setAttribute('aria-pressed', String(b === button)));
     fields();
   }));
+  all('[data-track]').forEach(button => button.addEventListener('click', () => {
+    track = button.dataset.track;
+    updateSetup();
+  }));
   count.addEventListener('change', fields);
   fields();
   all('[data-panel]').forEach((b) => b.addEventListener('click', () => {
     if (view === 'game') F.pause();
+    if (b.dataset.format) format = b.dataset.format;
     show(b.dataset.panel);
   }));
   $('pause').addEventListener('click', () => { F.pause(); show('menu'); });
   $('start').addEventListener('click', () => {
     resetScorecard();
     show('game');
-    F.start({ mode, names: names.slice(0, mode === 'local' ? Number(count.value) : 1).map((n,i) => n.trim() || 'Player ' + (i + 1)) });
+    F.start({ mode, format, track, names: names.slice(0, mode === 'local' ? Number(count.value) : 1).map((n,i) => n.trim() || 'Player ' + (i + 1)) });
     render(F.snapshot());
   });
   nextButton.addEventListener('click', () => F.next());
-  resumeButton.addEventListener('click', () => {
-    F.resume();
-    const s = F.snapshot();
-    if (s && s.phase !== 'menu' && s.phase !== 'paused') { resetScorecard(); show('game'); render(s); }
-  });
+  function resume(slot) {
+    if (!F.resume(slot)) return;
+    resetScorecard(); show('game'); render(F.snapshot());
+  }
+  resumeButton.addEventListener('click', () => resume(null));
+  resumeCourseButton.addEventListener('click', () => resume(track));
   function resetScorecard() {
     scorecard.hidden = true;
     scoreToggle.setAttribute('aria-expanded', 'false');
@@ -92,9 +112,18 @@
   function makeScore(s) {
     const tbl = document.createElement('table');
     tbl.setAttribute('aria-label', 'Round scorecard');
+    const round = s.format === 'championship' ? 'Championship' : s.venue;
+    tbl.createCaption().textContent = round + ' · PAR ' + s.totalPar;
     const head = tbl.createTHead().insertRow();
-    for (const value of ['PLAYER', ...Array.from({length:s.totalHoles}, (_,i) => String(i+1)), 'TOTAL']) {
-      const th = document.createElement('th'); th.scope = 'col'; th.textContent = value; head.append(th);
+    const cols = ['PLAYER', ...s.route.map((_, i) => String(i+1)), 'TOTAL'];
+    for (const [i, value] of cols.entries()) {
+      const th = document.createElement('th'); th.scope = 'col'; th.textContent = value;
+      if (s.route[i - 1]) {
+        const c = s.route[i - 1];
+        th.title = c.name + ' · Par ' + c.par;
+        th.setAttribute('aria-label', 'Hole ' + value + ': ' + th.title);
+      }
+      head.append(th);
     }
     const body = tbl.createTBody();
     for (const p of s.players) {
@@ -127,7 +156,7 @@
     const power = Math.round(s.power || 0);
     $('power-meter').value = power; put($('power-text'), power + '%');
     for (const button of controlButtons) button.disabled = s.phase !== 'aim';
-    const key = JSON.stringify([s.totalHoles,s.players.map(p=>[p.name,p.holeScores,p.total])]);
+    const key = JSON.stringify([s.format,s.route,s.players.map(p=>[p.name,p.holeScores,p.total])]);
     if (key !== scoreKey) { scorecard.replaceChildren(makeScore(s)); scoreKey = key; }
     const modal = ['handoff','holeComplete','finished'].includes(s.phase);
     overlay.hidden = !modal;
@@ -136,12 +165,16 @@
       const handoff = s.phase === 'handoff';
       const body = $('overlay-body');
       body.replaceChildren();
-      put($('overlay-label'), finish ? 'FINAL SCORE' : handoff ? 'PASS & PLAY' : 'SCORECARD');
-      let title = handoff ? (active?.name || 'Next Player') + '’s Turn' : 'Hole ' + s.hole + ' Complete';
+      const championship = s.format === 'championship';
+      const venueDone = championship && s.nextVenue && s.nextVenue !== s.venue;
+      put($('overlay-label'), finish && championship ? 'CHAMPIONSHIP FINAL' : finish ? 'FINAL SCORE' : handoff ? 'PASS & PLAY' : 'SCORECARD');
+      let title = handoff ? (active?.name || 'Next Player') + '’s Turn'
+        : venueDone ? s.venue + ' Complete' : 'Hole ' + s.hole + ' Complete';
       if (finish) {
         const low = Math.min(...s.players.map(p=>p.total));
         const win = s.players.filter(p=>p.total === low);
-        title = s.players.length === 1 ? 'Round Complete' : (win.length > 1 ? 'Round Tied' : win[0].name + ' Wins');
+        const roundTitle = championship ? 'Championship' : 'Round';
+        title = s.players.length === 1 ? roundTitle + ' Complete' : (win.length > 1 ? roundTitle + ' Tied' : win[0].name + ' Wins');
       }
       put($('overlay-title'), title);
       if (handoff) {

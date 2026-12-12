@@ -11,3 +11,14 @@ main{padding:var(--gap) 0 1.85rem}.hero{display:grid;grid-template-columns:1.12f
 /* Keep a five-hole scorecard legible without widening the screen. */
 @media(max-width:39rem){.scorecard th,.scorecard td{padding:.33rem .26rem}.scorecard td:first-child{max-width:8rem}.round-card h2{margin:.3rem 0}}
 @media(max-width:39rem){.game-top .eyebrow{min-width:0;text-align:center;font-size:.67rem;overflow-wrap:break-word}.game-top button{flex:none}}
+
+
+/* Reuse the game’s own mode buttons for course selection. */
+#course-selection{margin:1rem 0 0;padding:.65rem;min-inline-size:0;border:1px solid var(--line)}
+#course-selection legend{padding-inline:.4rem;font-size:.84rem;color:var(--muted)}
+#course-selection .modes{margin:0}
+#resume-course{width:100%;margin-top:.6rem}
+.route b{color:var(--ink)}
+.scorecard caption{text-align:left;color:var(--muted);padding:.2rem .4rem .4rem;font-size:.72rem}
+.round-card .scorecard caption{text-align:center}
+@media(max-width:39rem){#course-selection{padding:.45rem}.course-options button{letter-spacing:0}.round-card .scorecard caption{padding:.1rem}}

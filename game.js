@@ -50,17 +50,40 @@
     }
 
   ];
-  const LEGACY_HOLE_COUNT = 3;
-  const holeCount = s => s?.version === 1 ? LEGACY_HOLE_COUNT : COURSES.length;
-  const venueFor = c => c.venue === 'street' ? 'Street' : c.venue === 'rooftop' ? 'Rooftop' : 'Original';
-  function courseFor(state) { return COURSES[state.hole - 1]; }
-  function withinBounds(x, y) { return x >= 15 && x <= W - 15 && y >= 16 && y <= H - 18; }
+  const TRACKS = Object.freeze({original: [0,1,2], street: [3], rooftop: [4]});
+  const TRACK_LABELS = {original: 'Original', street: 'Street', rooftop: 'Rooftop'};
+  const CHAMPIONSHIP = [0,1,2,3,4];
+  const LARGE = Math.SQRT2; // Equal aspect ratio; 2× playable area, with unchanged disc range.
+  const isTrack = key => Object.prototype.hasOwnProperty.call(TRACKS, key);
+  const isSingle = s => s?.version === 3 && s.format === 'single';
+  const holesFor = s => isSingle(s) ? TRACKS[s.track] : s?.version === 1 ? TRACKS.original : CHAMPIONSHIP;
+  const holeCount = s => holesFor(s).length;
+  const venueFor = c => TRACK_LABELS[c.venue || 'original'];
+  const enlarged = COURSES.map(course => {
+    const magnify = a => a.map(v => v * LARGE);
+    return {...course, scale: LARGE, par: course.par + 1,
+      tee: pt(course.tee.x * LARGE, course.tee.y * LARGE),
+      pin: pt(course.pin.x * LARGE, course.pin.y * LARGE),
+      centerline: course.centerline?.map(magnify), width: course.width ? course.width * LARGE : undefined,
+      ponds: course.ponds.map(magnify), trees: course.trees.map(magnify),
+      roofs: course.roofs?.map(magnify),
+      blockers: course.blockers?.map(b => ({...b,x:b.x*LARGE,y:b.y*LARGE,r:b.r*LARGE}))
+    };
+  });
+  const baseIndexFor = (state, hole = state?.hole ?? 1) => holesFor(state)[hole - 1];
+  function courseFor(state, hole) {
+    return (isSingle(state) ? enlarged : COURSES)[baseIndexFor(state, hole)];
+  }
+  function withinBounds(course, x, y) {
+    const scale = course.scale || 1;
+    return x >= 15 * scale && x <= (W - 15) * scale && y >= 16 * scale && y <= (H - 18) * scale;
+  }
   function pondAt(course, x, y, margin = 0) {
     return course.ponds.some(([cx, cy, rx, ry]) => ((x - cx) / (rx + margin)) ** 2 + ((y - cy) / (ry + margin)) ** 2 <= 1);
   }
   const insideRoof = (course, x, y) => course.roofs.some(([rx,ry,w,h]) => x>=rx && x<=rx+w && y>=ry && y<=ry+h);
   function safeSurface(course,x,y) {
-    if (course.venue === 'street') return fairDistance(course,x,y) <= 84;
+    if (course.venue === 'street') return fairDistance(course,x,y) <= 84 * (course.scale || 1);
     if (course.venue === 'rooftop') return insideRoof(course,x,y);
     return !pondAt(course,x,y);
   }
@@ -76,7 +99,7 @@
     f.vy = f.vy * decay + wind.y * 2.0 * dt;
     f.x += f.vx * dt; f.y += f.vy * dt;
     f.height = Math.sin(Math.PI * progress) * (6 + f.power * 50);
-    if (!withinBounds(f.x, f.y)) return {kind: 'bounds', lie: f.origin, penalty: 1};
+    if (!withinBounds(course, f.x, f.y)) return {kind: 'bounds', lie: f.origin, penalty: 1};
     if (dist(f, course.pin) <= 13 && (f.height <= 26 || progress > .74)) {
       return {kind: 'basket', lie: {...course.pin}, penalty: 0};
     }
@@ -84,7 +107,7 @@
       if (f.time > .050 && Math.hypot(f.x - x, f.y - y) <= r && f.height <= 36 + r) {
         const gap = Math.hypot(f.x - x, f.y - y) || 1;
         const lie = pt(x + (f.x - x) * (r + 4) / gap, y + (f.y - y) * (r + 4) / gap);
-        return {kind: 'tree', lie: withinBounds(lie.x, lie.y) && !pondAt(course, lie.x, lie.y) ? lie : f.origin, penalty: 0};
+        return {kind: 'tree', lie: withinBounds(course, lie.x, lie.y) && !pondAt(course, lie.x, lie.y) ? lie : f.origin, penalty: 0};
       }
     }
     for (const b of course.blockers || []) {
@@ -140,16 +163,20 @@
     return ['fairway','basket'].includes(end.kind) ? attempt : best;
   }
   const played = p => p.holeScores.reduce((sum, score) => sum + score, 0);
-  function newGame({mode = 'solo', names = []} = {}) {
+  function newGame({mode = 'solo', names = [], format = 'championship', track = 'original'} = {}) {
+    const round = format === 'single'
+      ? {version: 3, format: 'single', track: isTrack(track) ? track : 'original'}
+      : {version: 3, format: 'championship'};
+    const first = courseFor(round);
     if (!Array.isArray(names)) names = [];
     const safeMode = ['solo', 'cpu', 'local'].includes(mode) ? mode : 'solo';
     const count = safeMode === 'local' ? clamp(names.length || 2, 2, 4) : safeMode === 'cpu' ? 2 : 1;
     const players = Array.from({length: count}, (_, i) => {
       const supplied = typeof names[i] === 'string' ? names[i].trim().slice(0, 22) : '';
       return {name: safeMode === 'cpu' && i === 1 ? 'CPU' : supplied || (count === 1 ? 'Player' : 'Player ' + (i + 1)), cpu: safeMode === 'cpu' && i === 1,
-        strokes: 0, holeScores: [], lie: {...COURSES[0].tee}};
+        strokes: 0, holeScores: [], lie: {...first.tee}};
     });
-    return {version: 2, mode: safeMode, hole: 1, phase: 'aim', activePlayer: 0, players, aim: angle(COURSES[0].tee, COURSES[0].pin), flight: null, message: players[0].name + ' on the tee.'};
+    return {...round, mode: safeMode, hole: 1, phase: 'aim', activePlayer: 0, players, aim: angle(first.tee, first.pin), flight: null, message: players[0].name + ' on the tee.'};
   }
   function prepareTurn(state, index, handoff = false) {
     state.activePlayer = index;
@@ -220,14 +247,17 @@
     return hit;
   }
   function validSave(s) {
+    if (!s || ![1,2,3].includes(s.version)) return false;
+    if (s.version === 3 && (s.format !== 'championship' && !(isSingle(s) && isTrack(s.track)))) return false;
+    if (!Number.isInteger(s.hole) || s.hole < 1 || s.hole > holeCount(s)) return false;
+    const course = courseFor(s);
     const xy = p => p && Number.isFinite(p.x) && Number.isFinite(p.y);
     const pvalid = p => p && typeof p.name === 'string' && p.name.length <= 22 && typeof p.cpu === 'boolean' &&
-      Number.isInteger(p.strokes) && p.strokes >= 0 && p.strokes <= STROKE_LIMIT && xy(p.lie) && withinBounds(p.lie.x, p.lie.y) &&
+      Number.isInteger(p.strokes) && p.strokes >= 0 && p.strokes <= STROKE_LIMIT && xy(p.lie) && withinBounds(course, p.lie.x, p.lie.y) &&
       Array.isArray(p.holeScores) && p.holeScores.length >= s.hole - 1 && p.holeScores.length <= s.hole &&
       p.holeScores.every(k => Number.isInteger(k) && k >= 1 && k <= STROKE_LIMIT);
     const phases = ['aim', 'cpuTurn', 'flight', 'handoff', 'holeComplete'];
-    if (!s || ![1,2].includes(s.version) || !phases.includes(s.phase) || !['solo','cpu','local'].includes(s.mode) ||
-        !Number.isInteger(s.hole) || s.hole < 1 || s.hole > holeCount(s) || !Array.isArray(s.players) ||
+    if (!phases.includes(s.phase) || !['solo','cpu','local'].includes(s.mode) || !Array.isArray(s.players) ||
         !Number.isInteger(s.activePlayer) || !s.players[s.activePlayer] || s.players.length < 1 || s.players.length > 4 ||
         !s.players.every(pvalid) || !Number.isFinite(s.aim) ||
         typeof s.message !== 'string' || s.message.length > 150) return false;
@@ -242,12 +272,12 @@
     if (s.phase === 'flight') {
       const f = s.flight;
       return !!(xy(f) && xy(f.origin) && ['vx','vy','height','time','ttl','power'].every(k => Number.isFinite(f[k])) &&
-        f.ttl >= .38 && f.ttl <= 1.52 && f.time >= 0 && f.time < f.ttl && withinBounds(f.x, f.y));
+        f.ttl >= .38 && f.ttl <= 1.52 && f.time >= 0 && f.time < f.ttl && withinBounds(course, f.x, f.y) && withinBounds(course, f.origin.x, f.origin.y));
     }
     return s.flight === null;
   }
   if (typeof module !== 'undefined' && module.exports) {
-    module.exports = {COURSES, STEP, newGame, launch, advance, tickFlight, simulate, validSave, chooseCPU, chooseOpponent, played};
+    module.exports = {COURSES, STEP, newGame, launch, advance, tickFlight, simulate, validSave, chooseCPU, chooseOpponent, played, courseFor, holesFor, withinBounds, W, H, LARGE};
   }
   if (typeof document === 'undefined') return;
 
@@ -264,14 +294,19 @@
   try { enabled = localStorage.getItem(SOUND_KEY) !== 'off'; } catch {}
   let audio = null, menuMusic = false, nextNote = 0, noteIndex = 0;
   const held = new Map(), listeners = new Set();
-  const readSave = () => {
+  const slotKey = track => isTrack(track) ? SAVE_KEY + '.single.' + track : SAVE_KEY;
+  const stateSlot = s => slotKey(isSingle(s) ? s.track : null);
+  const memorySaves = new Map();
+  const readSave = track => {
+    const key = slotKey(track);
+    if (memorySaves.has(key)) return memorySaves.get(key);
     try {
-      const saved = localStorage.getItem(SAVE_KEY);
+      const saved = localStorage.getItem(key);
       if (saved !== null) {
         const s = JSON.parse(saved);
-        return validSave(s) ? s : null;
+        return validSave(s) && stateSlot(s) === key ? s : null;
       }
-      if (localStorage.getItem(MIGRATION_KEY) === '1') return null;
+      if (key !== SAVE_KEY || localStorage.getItem(MIGRATION_KEY) === '1') return null;
       const legacy = JSON.parse(localStorage.getItem(LEGACY_SAVE_KEY));
       if (!validSave(legacy) || legacy.version !== 1) return null;
       localStorage.setItem(SAVE_KEY, JSON.stringify(legacy));
@@ -280,12 +315,15 @@
     } catch {return null;}
   };
   function save() {
+    if (!state) return;
+    const key = stateSlot(state);
+    const saved = state.phase === 'finished' ? null : copy(state);
     try {
-      if (!state) return;
-      // Keep a finished round ineligible for legacy fallback with one slot write.
-      if (state.phase === 'finished') localStorage.setItem(SAVE_KEY, '{"completed":true}');
-      else localStorage.setItem(SAVE_KEY, JSON.stringify(state));
-    } catch { /* Private mode still permits local play. */ }
+      // A tombstone prevents a finished round from falling back to an old save.
+      localStorage.setItem(key, JSON.stringify(saved ?? {completed:true}));
+      memorySaves.delete(key);
+      if (key === SAVE_KEY) localStorage.setItem(MIGRATION_KEY, '1');
+    } catch {memorySaves.set(key, saved);}
   }
   function tone(freq, at, duration, vol = .06, style = 'triangle') {
     if (!enabled || !audio || audio.state !== 'running') return;
@@ -331,12 +369,18 @@
     return clamp((clock - charge) / 1150, 0, 1);
   }
   function snapshot() {
-    const s = state, h = courseFor(s || {hole: 1});
+    const s = state, h = courseFor(s);
+    const route = holesFor(s).map((_, i) => courseFor(s, i + 1));
+    const next = route[s?.hole ?? 0];
     const wind = {x: h.wind.x, y: h.wind.y, direction: h.wind.label, label: h.wind.label, strength: Math.round(Math.hypot(h.wind.x, h.wind.y))};
     const players = s ? s.players.map(p => ({name: p.name, cpu: p.cpu, strokes: p.strokes, holeScores: p.holeScores.slice(), total: played(p), lie: {...p.lie}})) : [];
     const low = players.length ? Math.min(...players.map(p => p.total)) : 0;
     return {phase: !s ? 'menu' : suspended ? 'paused' : s.phase, mode: s?.mode || 'solo', hole: s?.hole || 1, totalHoles: holeCount(s),
-      course: h.name, courseName: h.name, venue: venueFor(h), nextVenue: s && s.hole < holeCount(s) ? venueFor(COURSES[s.hole]) : null, par: h.par, totalPar: COURSES.slice(0,holeCount(s)).reduce((sum, c) => sum + c.par, 0), wind: wind.label, windInfo: wind,
+      format: isSingle(s) ? 'single' : s?.version === 1 ? 'classic' : 'championship',
+      track: isSingle(s) ? s.track : null, courseScale: h.scale || 1, fieldWidth: W * (h.scale || 1), fieldHeight: H * (h.scale || 1),
+      course: h.name, courseName: h.name, venue: venueFor(h), nextVenue: s && next ? venueFor(next) : null,
+      route: route.map(c => ({name:c.name, venue:venueFor(c), par:c.par})), par: h.par,
+      totalPar: route.reduce((sum, c) => sum + c.par, 0), wind: wind.label, windInfo: wind,
       windLabel: wind.label, power: Math.round(powerNow() * 100), charging: charge !== null, players, activePlayer: s?.activePlayer || 0,
       aim: s?.aim ?? angle(h.tee, h.pin), message: messageOverride || s?.message || 'Three venues. Lowest score wins.',
       winners: s?.phase === 'finished' ? players.filter(p => p.total === low).map(p => p.name) : [], sound: enabled};
@@ -351,9 +395,10 @@
   function start(options) {
     unlockAudio(); menuMusic = false; state = newGame(options); suspended = false; messageOverride = ''; cancelControls(); resetTiming(); save(); emit(); return snapshot();
   }
-  function resume() {
-    unlockAudio(); if (!suspended || !state || state.phase === 'finished') state = readSave();
-    if (!state) return false;
+  function resume(track) {
+    const saved = readSave(track);
+    if (!saved) return false;
+    unlockAudio(); state = copy(saved);
     menuMusic = false; suspended = false; messageOverride = ''; cancelControls(); resetTiming(); emit(); return true;
   }
   function pause() {
@@ -400,7 +445,8 @@
     if (!aiming() || !canvas) return;
     const r = canvas.getBoundingClientRect();
     if (!r.width || !r.height) return;
-    const pos = pt((event.clientX - r.left) * W / r.width, (event.clientY - r.top) * H / r.height);
+    const scale = courseFor(state).scale || 1;
+    const pos = pt((event.clientX - r.left) * W * scale / r.width, (event.clientY - r.top) * H * scale / r.height);
     const player = state.players[state.activePlayer];
     if (dist(pos, player.lie) > 4) {state.aim = norm(angle(player.lie, pos)); save(); emit();}
   }
@@ -647,10 +693,12 @@
   }
   function render(t) {
     if (!context || !paint || !canvas || !canvas.getClientRects().length) return;
-    const h=state?.hole || 1, course=COURSES[h-1];
-    if (drawnCourse!==h) landscape(course,h);
+    const h=state?.hole || 1, course=courseFor(state), base=baseIndexFor(state), scale=course.scale || 1;
+    if (drawnCourse!==base+1) landscape(COURSES[base],base+1);
     const g=context;
     g.imageSmoothingEnabled=false;g.drawImage(back,0,0,canvas.width,canvas.height);
+    g.save();
+    g.scale(1/scale,1/scale);
     const p=state?.players[state.activePlayer], lie=p?.lie || course.tee;
     if (aiming() || !state) directionGuide(g,course,{lie},state?.aim ?? angle(lie,course.pin),charge!==null?Math.max(.2,powerNow()):.68);
     if (lie.y <= course.pin.y) {
@@ -662,6 +710,7 @@
     }
     if(state?.flight) disc(g,state.flight.x,state.flight.y,state.flight.height,true);
     else if(state?.phase !== 'finished' && state?.phase !== 'holeComplete') disc(g,lie.x,lie.y-18,0,false);
+    g.restore();
     for(let i=0;i<5;i++) {
       const color=i===h-1?'#f3c068':'#263b31';
       if(i<holeCount(state))pixel(g,color,21+i*10,19,7,3);
@@ -742,7 +791,7 @@
   for(const type of ['pointerup','pointercancel','lostpointercapture']) canvas?.addEventListener(type,e=>{if(touchAim===e.pointerId)touchAim=null;});
 
   window.Frisbee = {
-    start, resume, pause, next, snapshot, setSound, setMenuMusic, hasSave:()=>!!readSave(),
+    start, resume, pause, next, snapshot, setSound, setMenuMusic, hasSave:track=>!!readSave(track),
     onChange(cb) {listeners.add(cb);cb(snapshot());return ()=>listeners.delete(cb);}
   };
   requestAnimationFrame(raf);
