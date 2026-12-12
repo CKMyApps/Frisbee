@@ -113,22 +113,47 @@
     const tbl = document.createElement('table');
     tbl.setAttribute('aria-label', 'Round scorecard');
     const round = s.format === 'championship' ? 'Championship' : s.venue;
-    tbl.createCaption().textContent = round + ' · PAR ' + s.totalPar;
-    const head = tbl.createTHead().insertRow();
-    const cols = ['PLAYER', ...s.route.map((_, i) => String(i+1)), 'TOTAL'];
-    for (const [i, value] of cols.entries()) {
-      const th = document.createElement('th'); th.scope = 'col'; th.textContent = value;
-      if (s.route[i - 1]) {
-        const c = s.route[i - 1];
-        th.title = c.name + ' · Par ' + c.par;
-        th.setAttribute('aria-label', 'Hole ' + value + ': ' + th.title);
-      }
-      head.append(th);
+    tbl.createCaption().textContent = round + ' · ' + s.totalHoles + (s.totalHoles === 1 ? ' hole' : ' holes') + ' · PAR ' + s.totalPar;
+    const head = tbl.createTHead();
+    const grouped = s.totalHoles > 3;
+    const groupRow = head.insertRow();
+    const holes = grouped ? head.insertRow() : groupRow;
+    const column = (row, label, scope = 'col') => {
+      const cell = document.createElement('th');
+      cell.scope = scope; cell.textContent = label; row.append(cell);
+      return cell;
+    };
+    for (const label of ['PLAYER', 'TOTAL']) {
+      const cell = column(groupRow,label);
+      if (grouped) cell.rowSpan = 2;
     }
+    if (grouped) {
+      tbl.classList.add('multi-venue');
+      const groups = [];
+      for (const hole of s.route) {
+        const last = groups[groups.length-1];
+        if (last && last.venue === hole.venue) last.count++;
+        else groups.push({venue:hole.venue,count:1});
+      }
+      const left = document.createElement('colgroup'); left.span = 2;
+      tbl.insertBefore(left,head);
+      for (const {venue,count} of groups) {
+        const cols = document.createElement('colgroup'); cols.span = count;
+        tbl.insertBefore(cols,head);
+        const cell = column(groupRow,venue,'colgroup'); cell.colSpan = count;
+      }
+    }
+    s.route.forEach((c,i) => {
+      const th = column(holes,String(i+1));
+      th.title = c.name + ' · Par ' + c.par;
+      th.setAttribute('aria-label', 'Hole ' + (i+1) + ': ' + th.title);
+    });
     const body = tbl.createTBody();
     for (const p of s.players) {
       const row = body.insertRow();
-      for (const value of [p.name, ...Array.from({length:s.totalHoles}, (_,i) => p.holeScores?.[i] ?? '–'), p.total ?? 0]) {
+      const player = column(row,p.name,'row');
+      player.className = 'player-name';
+      for (const value of [p.total ?? 0, ...s.route.map((_,i) => p.holeScores?.[i] ?? '–')]) {
         row.insertCell().textContent = String(value);
       }
     }
@@ -180,7 +205,10 @@
       if (handoff) {
         const desc = document.createElement('p'); desc.textContent = 'Pass the device to the next player.'; body.append(desc);
       } else {
-        const table = document.createElement('div'); table.className = 'scorecard'; table.append(makeScore(s)); body.append(table);
+        const table = document.createElement('div');
+        table.className = 'scorecard'; table.tabIndex = 0;
+        table.setAttribute('role','region'); table.setAttribute('aria-label','Round scorecard');
+        table.append(makeScore(s)); body.append(table);
       }
       nextButton.hidden = finish;
       put(nextButton, handoff ? 'READY TO THROW' : s.hole === s.totalHoles ? 'FINAL SCORE' : s.nextVenue && s.nextVenue !== s.venue ? 'NEXT: ' + s.nextVenue.toUpperCase() : 'NEXT HOLE');

@@ -47,16 +47,66 @@
         {x:343,y:258,r:16,kind:'vent'}, {x:475,y:174,r:15,kind:'vent'},
         {x:561,y:185,r:14,kind:'vent'}
       ]
+    }, {
+      name: 'Market Turn', venue: 'street', par: 4, tee: pt(69, 94), pin: pt(561, 329),
+      wind: {x: 14, y: -11, label: 'NE'},
+      centerline: [[-25,94],[168,94],[245,183],[341,183],[462,329],[665,329]],
+      crossings: [[124,94],[517,329]],
+      blocks: [[0,205,103,190,0],[117,272,99,120,1],[226,299,94,118,2],[328,382,62,43,0],
+        [283,0,110,77,0],[405,-20,111,137,1],[532,13,104,198,2],[554,225,84,8,0]],
+      ponds: [], trees: [], blockers: [
+        {x:151,y:52,r:17,kind:'car',paint:1}, {x:187,y:158,r:16,kind:'car',paint:2},
+        {x:273,y:146,r:17,kind:'car',paint:0}, {x:312,y:223,r:15,kind:'barrier'},
+        {x:414,y:301,r:16,kind:'car',paint:2}, {x:506,y:286,r:17,kind:'car',paint:0},
+        {x:554,y:370,r:17,kind:'car',paint:1}
+      ]
+    }, {
+      name: 'Depot Run', venue: 'street', par: 5, tee: pt(558, 92), pin: pt(82, 335),
+      wind: {x: -21, y: 4, label: 'W'},
+      centerline: [[-25,335],[150,335],[223,258],[374,239],[479,92],[665,92]],
+      crossings: [[117,335],[516,92]],
+      blocks: [[0,-3,105,228,0],[117,3,104,150,1],[233,2,86,143,2],[327,0,65,50,0],
+        [527,198,112,209,1],[455,294,59,111,2],[301,348,129,68,0]],
+      ponds: [], trees: [], blockers: [
+        {x:516,y:57,r:17,kind:'car',paint:0}, {x:478,y:145,r:18,kind:'car',paint:2},
+        {x:347,y:205,r:15,kind:'barrier'}, {x:290,y:278,r:17,kind:'car',paint:1},
+        {x:212,y:310,r:17,kind:'car',paint:0}, {x:142,y:299,r:16,kind:'car',paint:2}
+      ]
+    }, {
+      name: 'Skybridge', venue: 'rooftop', par: 5, tee: pt(74, 105), pin: pt(544, 296),
+      wind: {x: 28, y: -19, label: 'NE'},
+      roofs: [[34,54,168,124],[226,121,172,154],[424,227,177,126]],
+      ponds: [], trees: [], blockers: [
+        {x:133,y:139,r:14,kind:'vent'}, {x:174,y:82,r:13,kind:'vent'},
+        {x:258,y:154,r:15,kind:'vent'}, {x:317,y:207,r:14,kind:'vent'},
+        {x:371,y:160,r:13,kind:'vent'}, {x:463,y:307,r:14,kind:'vent'}, {x:567,y:260,r:14,kind:'vent'}
+      ]
+    }, {
+      name: 'Terrace Line', venue: 'rooftop', par: 5, tee: pt(557, 93), pin: pt(92, 315),
+      wind: {x: -23, y: -30, label: 'NW'},
+      roofs: [[38,242,151,128],[211,157,150,138],[380,103,102,140],[504,48,100,137]],
+      ponds: [], trees: [], blockers: [
+        {x:534,y:132,r:14,kind:'vent'}, {x:574,y:152,r:13,kind:'vent'},
+        {x:425,y:130,r:14,kind:'vent'}, {x:436,y:210,r:13,kind:'vent'},
+        {x:319,y:177,r:15,kind:'vent'}, {x:251,y:255,r:14,kind:'vent'},
+        {x:141,y:274,r:16,kind:'vent'}, {x:57,y:295,r:12,kind:'vent'}
+      ]
     }
-
   ];
-  const TRACKS = Object.freeze({original: [0,1,2], street: [3], rooftop: [4]});
+  const TRACKS = Object.freeze({original: [0,1,2], street: [3,5,6], rooftop: [4,7,8]});
   const TRACK_LABELS = {original: 'Original', street: 'Street', rooftop: 'Rooftop'};
-  const CHAMPIONSHIP = [0,1,2,3,4];
+  const CHAMPIONSHIP = [...TRACKS.original, ...TRACKS.street, ...TRACKS.rooftop];
+  const PREVIOUS_CHAMPIONSHIP = [0,1,2,3,4];
+  const PREVIOUS_TRACKS = {original: TRACKS.original, street: [3], rooftop: [4]};
   const LARGE = Math.SQRT2; // Equal aspect ratio; 2× playable area, with unchanged disc range.
   const isTrack = key => Object.prototype.hasOwnProperty.call(TRACKS, key);
-  const isSingle = s => s?.version === 3 && s.format === 'single';
-  const holesFor = s => isSingle(s) ? TRACKS[s.track] : s?.version === 1 ? TRACKS.original : CHAMPIONSHIP;
+  const isSingle = s => !!s && s.version >= 3 && s.format === 'single';
+  function holesFor(s) {
+    if (isSingle(s)) return (s.version === 3 ? PREVIOUS_TRACKS : TRACKS)[s.track];
+    if (s?.version === 1) return TRACKS.original;
+    if (s?.version === 2 || s?.version === 3) return PREVIOUS_CHAMPIONSHIP;
+    return CHAMPIONSHIP;
+  }
   const holeCount = s => holesFor(s).length;
   const venueFor = c => TRACK_LABELS[c.venue || 'original'];
   const enlarged = COURSES.map(course => {
@@ -165,8 +215,8 @@
   const played = p => p.holeScores.reduce((sum, score) => sum + score, 0);
   function newGame({mode = 'solo', names = [], format = 'championship', track = 'original'} = {}) {
     const round = format === 'single'
-      ? {version: 3, format: 'single', track: isTrack(track) ? track : 'original'}
-      : {version: 3, format: 'championship'};
+      ? {version: 4, format: 'single', track: isTrack(track) ? track : 'original'}
+      : {version: 4, format: 'championship'};
     const first = courseFor(round);
     if (!Array.isArray(names)) names = [];
     const safeMode = ['solo', 'cpu', 'local'].includes(mode) ? mode : 'solo';
@@ -247,8 +297,8 @@
     return hit;
   }
   function validSave(s) {
-    if (!s || ![1,2,3].includes(s.version)) return false;
-    if (s.version === 3 && (s.format !== 'championship' && !(isSingle(s) && isTrack(s.track)))) return false;
+    if (!s || ![1,2,3,4].includes(s.version)) return false;
+    if (s.version >= 3 && (s.format !== 'championship' && !(isSingle(s) && isTrack(s.track)))) return false;
     if (!Number.isInteger(s.hole) || s.hole < 1 || s.hole > holeCount(s)) return false;
     const course = courseFor(s);
     const xy = p => p && Number.isFinite(p.x) && Number.isFinite(p.y);
@@ -377,7 +427,7 @@
     const low = players.length ? Math.min(...players.map(p => p.total)) : 0;
     return {phase: !s ? 'menu' : suspended ? 'paused' : s.phase, mode: s?.mode || 'solo', hole: s?.hole || 1, totalHoles: holeCount(s),
       format: isSingle(s) ? 'single' : s?.version === 1 ? 'classic' : 'championship',
-      track: isSingle(s) ? s.track : null, courseScale: h.scale || 1, fieldWidth: W * (h.scale || 1), fieldHeight: H * (h.scale || 1),
+      legacyRound: !!s && s.version < 4, track: isSingle(s) ? s.track : null, courseScale: h.scale || 1, fieldWidth: W * (h.scale || 1), fieldHeight: H * (h.scale || 1),
       course: h.name, courseName: h.name, venue: venueFor(h), nextVenue: s && next ? venueFor(next) : null,
       route: route.map(c => ({name:c.name, venue:venueFor(c), par:c.par})), par: h.par,
       totalPar: route.reduce((sum, c) => sum + c.par, 0), wind: wind.label, windInfo: wind,
@@ -525,7 +575,7 @@
         for(let u=7;u<w-5;u+=12) {P(c.tile,x+u,y+1,6,1); P(c.tile,x+u,y+h-1,6,1);}
       }
       g.textAlign='center';g.font='bold 8px monospace';g.fillStyle=c.edge;
-      g.fillText('ROOF A',156,360);g.fillText('ROOF B',351,294);g.fillText('ROOF C',551,209);
+      course.roofs.forEach(([x,y,w,h],i)=>g.fillText('ROOF '+String.fromCharCode(65+i),x+w/2,y+h-11));
     }else{
       const line=(shade,width)=>{
         g.strokeStyle=shade;g.lineWidth=width;g.lineJoin='round';g.lineCap='round';g.beginPath();
@@ -538,8 +588,8 @@
         else if(d<80&&d>65&&i%3===0)P(c.deckLine,x,y,3,1);
       }
       g.setLineDash([15,12]);line(c.lane,2);g.setLineDash([]);
-      for(const [x,y] of [[108,303],[529,112]])for(let j=-42;j<=42;j+=9)P(c.edge,x-6,y+j,13,4);
-      for(const [x,y,w,h,i] of [[0,20,108,160,0],[118,-15,99,138,1],[230,0,110,116,2],
+      for(const [x,y] of course.crossings || [[108,303],[529,112]])for(let j=-42;j<=42;j+=9)P(c.edge,x-6,y+j,13,4);
+      for(const [x,y,w,h,i] of course.blocks || [[0,20,108,160,0],[118,-15,99,138,1],[230,0,110,116,2],
         [351,-22,65,132,0],[430,-43,92,73,2],[542,-53,98,81,1],[358,313,97,107,1],
         [472,285,86,135,0],[571,226,71,194,2],[0,400,203,37,2],[215,398,123,40,0]])
         building(x,y,w,h,i);
@@ -711,9 +761,9 @@
     if(state?.flight) disc(g,state.flight.x,state.flight.y,state.flight.height,true);
     else if(state?.phase !== 'finished' && state?.phase !== 'holeComplete') disc(g,lie.x,lie.y-18,0,false);
     g.restore();
-    for(let i=0;i<5;i++) {
+    for(let i=0;i<holeCount(state);i++) {
       const color=i===h-1?'#f3c068':'#263b31';
-      if(i<holeCount(state))pixel(g,color,21+i*10,19,7,3);
+      pixel(g,color,21+i*10,19,7,3);
     }
     g.font='bold 11px monospace';g.textAlign='left';
     const subtitle=course.name.toUpperCase();

@@ -8,7 +8,7 @@ main{padding:var(--gap) 0 1.85rem}.hero{display:grid;grid-template-columns:1.12f
 @media(max-width:39rem){.hero{grid-template-columns:1fr}.hero-content{padding:1.35rem}h1{font-size:clamp(2.9rem,15vw,5.4rem)}.hero-content p{margin:.65rem 0}.hero-field{border-left:0;border-top:1px solid var(--line);height:12rem;padding:0}.hero-field img{min-height:0;object-fit:cover;object-position:50% 51%}.field-top,.field-bottom{padding:.28rem .4rem;left:.65rem;right:.65rem}.field-top{top:.55rem}.field-bottom{bottom:.55rem}.strip{font-size:.68rem}.brand small{display:none}.modes button{font-size:.85rem;padding:.55rem .45rem}.modes small{font-size:.72rem}.hud div{padding:.48rem .42rem}.game-control{grid-template-columns:2.55rem 2.55rem minmax(3.1rem,1fr) minmax(5.3rem,1fr);gap:.38rem}.round-card button{font-size:.82rem;min-height:2.35rem}.status-line{gap:.38rem}.power div{font-size:.65rem}footer{font-size:.64rem}}
 .field canvas:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
 
-/* Keep a five-hole scorecard legible without widening the screen. */
+/* Keep the scorecard legible without widening the screen. */
 @media(max-width:39rem){.scorecard th,.scorecard td{padding:.33rem .26rem}.scorecard td:first-child{max-width:8rem}.round-card h2{margin:.3rem 0}}
 @media(max-width:39rem){.game-top .eyebrow{min-width:0;text-align:center;font-size:.67rem;overflow-wrap:break-word}.game-top button{flex:none}}
 
@@ -22,3 +22,13 @@ main{padding:var(--gap) 0 1.85rem}.hero{display:grid;grid-template-columns:1.12f
 .scorecard caption{text-align:left;color:var(--muted);padding:.2rem .4rem .4rem;font-size:.72rem}
 .round-card .scorecard caption{text-align:center}
 @media(max-width:39rem){#course-selection{padding:.45rem}.course-options button{letter-spacing:0}.round-card .scorecard caption{padding:.1rem}}
+
+
+/* The nine-hole scorecard scrolls inside its panel on narrow screens. */
+.scorecard .player-name{font-weight:normal;overflow-wrap:anywhere}
+.scorecard .multi-venue{min-width:18rem}
+.scorecard .multi-venue th[scope="colgroup"]{text-align:center;color:var(--muted);border-inline-start:1px solid var(--line)}
+.scorecard .multi-venue th[rowspan],.scorecard .multi-venue .player-name{min-width:3.5rem}
+.scorecard .multi-venue td{min-width:1.4rem}
+.scorecard:focus-visible{outline:2px solid currentColor;outline-offset:-2px}
+@media(max-width:39rem){.scorecard .multi-venue{font-size:.75rem}.scorecard .multi-venue th,.scorecard .multi-venue td{padding-inline:.2rem}}
