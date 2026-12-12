@@ -165,7 +165,7 @@
       if(f.time<=.050 || d>b.r || f.height>(b.kind==='vent'?28:23)) continue;
       const perimeter=b.r+4, offset=Math.atan2(f.y-b.y,f.x-b.x);
       const lie=pt(b.x+Math.cos(offset)*perimeter,b.y+Math.sin(offset)*perimeter);
-      const viable=withinBounds(lie.x,lie.y) && safeSurface(course,lie.x,lie.y) &&
+      const viable=withinBounds(course,lie.x,lie.y) && safeSurface(course,lie.x,lie.y) &&
         !course.blockers.some(o=>Math.hypot(lie.x-o.x,lie.y-o.y)<=o.r);
       return {kind:b.kind,lie:viable?lie:f.origin,penalty:0};
     }
