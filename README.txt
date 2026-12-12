@@ -8,7 +8,7 @@ Solo, vs CPU, and local pass-and-play. No online multiplayer.
 Progress is saved in the browser when local storage is available.
 The full Neon Rim icon (1024 x 1024) is inside assets.
 
-NEW GAME starts the Championship: Original (Pine Glade, Willow Bend, Copper Ridge), Street (Street, Market Turn, Depot Run), then Rooftop (Rooftop, Skybridge, Terrace Line). All nine holes count toward the cumulative score. Lowest total wins.
+NEW GAME starts the Championship: Zhangjiajie National Forest Park (Tianzi Mountain, Yuanjiajie, Huangshi Village), Historic Athens (Plaka, Monastiraki, Thissio), then San Francisco Rooftops (Russian Hill, Telegraph Hill, North Beach). All nine holes count toward the cumulative score. Lowest total wins.
 
 SELECT COURSE plays one venue independently at twice the playing area, without increasing throw range. Every venue has three holes. Solo, vs CPU, and local pass-and-play are available in both formats.
 

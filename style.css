@@ -32,3 +32,12 @@ main{padding:var(--gap) 0 1.85rem}.hero{display:grid;grid-template-columns:1.12f
 .scorecard .multi-venue td{min-width:1.4rem}
 .scorecard:focus-visible{outline:2px solid currentColor;outline-offset:-2px}
 @media(max-width:39rem){.scorecard .multi-venue{font-size:.75rem}.scorecard .multi-venue th,.scorecard .multi-venue td{padding-inline:.2rem}}
+
+/* Course names wrap within their equal-width cards, including small phones. */
+.course-options button{min-width:0;white-space:normal;line-height:1.16}
+.course-options b{display:block;overflow-wrap:anywhere}
+@media(max-width:34rem){
+  #course-selection .course-options{gap:.35rem}
+  #course-selection .course-options button{padding:.6rem .2rem;font-size:clamp(.67rem,2.74vw,.8rem)}
+  .game-top .eyebrow{overflow-wrap:anywhere;min-width:0}
+}

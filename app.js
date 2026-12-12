@@ -5,7 +5,7 @@
   const F = window.Frisbee;
   if (!F) return;
   let view = 'menu', mode = 'solo', format = 'championship', track = 'original', scoreKey = '', overlayPhase = '';
-  const trackNames = {original:'Original', street:'Street', rooftop:'Rooftop'};
+  const trackNames = {original:'Zhangjiajie', street:'Historic Athens', rooftop:'San Francisco'};
   let names = ['', '', '', ''];
   const count = $('count');
   const nameFields = $('player-fields');
@@ -173,10 +173,11 @@
     put($('hud-hole'), String(s.hole).padStart(2,'0') + ' / ' + String(s.totalHoles).padStart(2,'0'));
     put($('hud-par'), s.par); put($('hud-throws'), active?.strokes ?? 0);
     const wind = strWind(s.wind);
-    const strong = s.venue === 'Rooftop';
+    const strong = s.venue === trackNames.rooftop;
     put($('hud-wind'), wind + (strong ? ' STRONG' : ''));
     $('hud-wind').title = wind + ' wind' + (strong ? ' (strong rooftop wind)' : '');
     put($('course-label'), (s.course || 'Round in play').toUpperCase());
+    $('course-label').title = s.venue || '';
     put($('who'), active?.name ?? ''); put($('game-message'), s.message || '');
     const power = Math.round(s.power || 0);
     $('power-meter').value = power; put($('power-text'), power + '%');

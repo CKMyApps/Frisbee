@@ -4,8 +4,8 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#101914"><meta name="description" content="A retro disc golf game. Read the wind, charge your throw and find the chains.">
 <title>FRISBEE · CK MY APPS</title>
-<link rel="icon" href="./assets/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" sizes="180x180" href="./assets/apple-touch-icon.png"><link rel="stylesheet" href="./style.css?v=championship-2">
-<script defer src="./game.js?v=championship-2"></script><script defer src="./app.js?v=championship-2"></script>
+<link rel="icon" href="./assets/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" sizes="180x180" href="./assets/apple-touch-icon.png"><link rel="stylesheet" href="./style.css?v=world-courses-1">
+<script defer src="./game.js?v=world-courses-1"></script><script defer src="./app.js?v=world-courses-1"></script>
 </head>
 <body>
 <header class="mast"><button class="brand" data-panel="menu" aria-label="FRISBEE main menu">CK MY APPS <small>◦ ARCADE</small></button><span class="build">DISC GOLF <b>01</b></span></header>
@@ -21,20 +21,20 @@
         <div class="menu-bottom"><button data-panel="how">HOW TO PLAY</button><button data-panel="settings">SETTINGS</button></div>
       </nav>
     </div>
-    <aside class="hero-field" aria-hidden="true"><span class="field-top">COURSE MAP <b>01 / 09</b></span><img src="./assets/course.svg" alt=""><span class="field-bottom">PINE GLADE <b>PAR 3</b></span></aside>
+    <aside class="hero-field" aria-hidden="true"><span class="field-top">COURSE MAP <b>01 / 09</b></span><img src="./assets/tianzi-preview.png" alt=""><span class="field-bottom">TIANZI MOUNTAIN <b>PAR 3</b></span></aside>
   </div>
   <div class="strip"><span><b>09</b> HOLES · 03 VENUES</span><span><b>01–04</b> LOCAL PLAYERS</span><span><b>VS</b> CPU MODE</span></div>
 </section>
 <section data-view="setup" class="screen" hidden>
   <button class="back" data-panel="menu">BACK TO MENU</button>
   <h2 id="setup-title">Championship</h2>
-  <p id="championship-route" class="route"><b>Original → Street → Rooftop</b> · 9 holes</p>
+  <p id="championship-route" class="route"><b>Zhangjiajie → Historic Athens → San Francisco</b> · 9 holes</p>
   <fieldset id="course-selection" hidden>
     <legend>Double-size courses</legend>
     <div class="modes course-options">
-      <button data-track="original" aria-pressed="true"><b>ORIGINAL</b><small>3 holes</small></button>
-      <button data-track="street" aria-pressed="false"><b>STREET</b><small>3 holes</small></button>
-      <button data-track="rooftop" aria-pressed="false"><b>ROOFTOP</b><small>3 holes</small></button>
+      <button data-track="original" aria-label="Zhangjiajie National Forest Park, 3 holes" aria-pressed="true"><b>ZHANGJIAJIE</b><small>3 holes</small></button>
+      <button data-track="street" aria-label="Historic Athens, 3 holes" aria-pressed="false"><b>HISTORIC ATHENS</b><small>3 holes</small></button>
+      <button data-track="rooftop" aria-label="San Francisco rooftops, 3 holes" aria-pressed="false"><b>SAN FRANCISCO ROOFTOPS</b><small>3 holes</small></button>
     </div>
     <button id="resume-course" hidden>RESUME COURSE</button>
   </fieldset>
@@ -51,8 +51,8 @@
 <section data-view="how" class="screen" hidden>
   <button class="back" data-panel="menu">BACK TO MENU</button>
   <span class="eyebrow">THE QUICK GUIDE</span><h2>How to Play</h2>
-  <div class="rules"><div><b>01 / AIM</b><p>Tap or click the course to aim. Fine-tune with the on-screen controls, the left and right arrows, or A and D.</p></div><div><b>02 / THROW</b><p>Hold THROW or Space to build power, then release. Use less power near the basket and allow for the wind.</p></div><div><b>03 / SCORE</b><p>Sink the disc in the chain basket. Lowest total wins. New Game starts a nine-hole championship: three holes each in Original, Street and Rooftop. Select Course plays one venue at double the playing area, without changing throw power. Water, out-of-bounds and missing a roof cost one stroke.</p></div></div>
-  <p class="notice">Read the wind before throwing, especially on Rooftop. You can carry the disc over a gap, but it must land on a roof. Your championship and each single course save separately in this browser.</p>
+  <div class="rules"><div><b>01 / AIM</b><p>Tap or click the course to aim. Fine-tune with the on-screen controls, the left and right arrows, or A and D.</p></div><div><b>02 / THROW</b><p>Hold THROW or Space to build power, then release. Use less power near the basket and allow for the wind.</p></div><div><b>03 / SCORE</b><p>Sink the disc in the chain basket. Lowest total wins. New Game starts a nine-hole championship: three holes each in Zhangjiajie National Forest Park, Historic Athens, and San Francisco. Select Course plays one venue at double the playing area, without changing throw power. Water, out-of-bounds and missing a roof cost one stroke.</p></div></div>
+  <p class="notice">Read the wind before throwing, especially on the San Francisco rooftops. You can carry the disc over a gap, but it must land on a roof. Your championship and each single course save separately in this browser.</p>
 </section>
 <section data-view="settings" class="screen" hidden>
   <button class="back" data-panel="menu">BACK TO MENU</button>
