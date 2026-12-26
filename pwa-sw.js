@@ -1,6 +1,6 @@
 /* CK My Apps PWA — static files only, scoped to this app. */
 const PREFIX = "ckmyapps-pwa-frisbee-";
-const CACHE = PREFIX + "57396f7bfb-2";
+const CACHE = PREFIX + "57396f7bfb-3";
 const BASE = self.registration.scope;
 const INDEX = new URL('index.html', BASE).href;
 const REQUIRED = [
@@ -27,7 +27,7 @@ self.addEventListener('install', event => {
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
-    await Promise.all(keys.filter(key => key.startsWith(PREFIX) && key !== CACHE).map(key => caches.delete(key)));
+    await Promise.all(keys.filter(key => key.startsWith(PREFIX) && /^[0-9a-f]{10}-\d+$/.test(key.slice(PREFIX.length)) && key !== CACHE).map(key => caches.delete(key)));
     await self.clients.claim();
   })());
 });
