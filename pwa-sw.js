@@ -1,6 +1,6 @@
 /* CK My Apps PWA — static files only, scoped to this app. */
 const PREFIX = "ckmyapps-pwa-frisbee-";
-const CACHE = PREFIX + "57396f7bfb-1";
+const CACHE = PREFIX + "57396f7bfb-2";
 const BASE = self.registration.scope;
 const INDEX = new URL('index.html', BASE).href;
 const REQUIRED = [
