@@ -54,6 +54,7 @@
 <title>FRISBEE · CK MY APPS</title>
 <link rel="icon" href="./assets/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" sizes="180x180" href="./assets/apple-touch-icon.png"><link rel="stylesheet" href="./style.css?v=world-courses-1">
 <script defer src="./game.js?v=world-courses-1"></script><script defer src="./app.js?v=world-courses-1"></script>
+<link rel="manifest" href="./manifest.webmanifest">
 </head>
 <body>
 <header class="mast"><button class="brand" data-panel="menu" aria-label="FRISBEE main menu">CK MY APPS <small>◦ ARCADE</small></button><span class="build">DISC GOLF <b>01</b></span></header>
@@ -126,4 +127,12 @@
 <!-- Cloudflare Web Analytics -->
 <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"9d9104cbb1cb4f1a93ffa1e0dade2a8f"}'></script>
 <!-- End Cloudflare Web Analytics -->
+<!-- CK My Apps PWA -->
+<script>
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./pwa-sw.js', {scope:'./'}).catch(error => console.warn('PWA registration unavailable', error));
+  });
+}
+</script>
 </body></html>
